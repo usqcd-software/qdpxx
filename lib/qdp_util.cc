@@ -5,6 +5,7 @@
  */
 
 #include <cstdarg>
+#include <cstdio>
 #include <unistd.h>
 
 #include "qdp.h"
@@ -40,23 +41,23 @@ namespace QDP {
 int
 QDP_info (const char* format, ...)
 {
+  // chromaform: stream diagnostics without fixed-size message buffers.
+  char hostname[256] = {};
+  if (gethostname(hostname, sizeof(hostname) - 1) != 0)
+    std::snprintf(hostname, sizeof(hostname), "unknown");
+  hostname[sizeof(hostname) - 1] = '\0';
+  const int rank = Layout::nodeNumber();
+  const int size = Layout::numNodes();
+  FILE* const stream = stdout;
+  flockfile(stream);
+  const int prefix_status = std::fprintf(stream, "QDP m%d,n%d@%s info:  ", rank, size, hostname);
   va_list argp;
-  char    info[128], hostname[256];
-  char    buffer[1024];
-
-  /* get machine host name */
-  gethostname (hostname, sizeof (hostname) - 1);
-  int rank = Layout::nodeNumber();
-  int size = Layout::numNodes();
-  sprintf (info, "QDP m%d,n%d@%s info: ", 
-	   rank, size, hostname);
-
-  va_start (argp, format);
-  int status = vsprintf (buffer, format, argp);
-  va_end (argp);
-
-  fprintf (stdout, "%s %s\n", info, buffer);
-  return status;
+  va_start(argp, format);
+  const int status = std::vfprintf(stream, format, argp);
+  va_end(argp);
+  const int newline_status = std::fputc('\n', stream);
+  funlockfile(stream);
+  return prefix_status < 0 || newline_status == EOF ? -1 : status;
 }
 
 
@@ -66,22 +67,23 @@ QDP_info (const char* format, ...)
 int
 QDP_error (const char* format, ...)
 {
+  // chromaform: stream diagnostics without fixed-size message buffers.
+  char hostname[256] = {};
+  if (gethostname(hostname, sizeof(hostname) - 1) != 0)
+    std::snprintf(hostname, sizeof(hostname), "unknown");
+  hostname[sizeof(hostname) - 1] = '\0';
+  const int rank = Layout::nodeNumber();
+  const int size = Layout::numNodes();
+  FILE* const stream = stderr;
+  flockfile(stream);
+  const int prefix_status = std::fprintf(stream, "QDP m%d,n%d@%s error:  ", rank, size, hostname);
   va_list argp;
-  char    info[128], hostname[256];
-  char    buffer[1024];
-
-  /* get machine host name */
-  gethostname (hostname, sizeof (hostname) - 1);
-  int rank = Layout::nodeNumber();
-  int size = Layout::numNodes();
-  sprintf (info, "QDP m%d,n%d@%s error: ", rank, size, hostname);
-	   
-  va_start (argp, format);
-  int status = vsprintf (buffer, format, argp);
-  va_end (argp);
-
-  fprintf (stderr, "%s %s\n", info, buffer);
-  return status;
+  va_start(argp, format);
+  const int status = std::vfprintf(stream, format, argp);
+  va_end(argp);
+  const int newline_status = std::fputc('\n', stream);
+  funlockfile(stream);
+  return prefix_status < 0 || newline_status == EOF ? -1 : status;
 }
 
 /**
@@ -90,22 +92,23 @@ QDP_error (const char* format, ...)
 void
 QDP_error_exit (const char* format, ...)
 {
+  // chromaform: stream diagnostics without fixed-size message buffers.
+  char hostname[256] = {};
+  if (gethostname(hostname, sizeof(hostname) - 1) != 0)
+    std::snprintf(hostname, sizeof(hostname), "unknown");
+  hostname[sizeof(hostname) - 1] = '\0';
+  const int rank = Layout::nodeNumber();
+  const int size = Layout::numNodes();
+  FILE* const stream = stderr;
+  flockfile(stream);
+  const int prefix_status = std::fprintf(stream, "QDP m%d,n%d@%s fatal error:  ", rank, size, hostname);
   va_list argp;
-  char    info[128], hostname[256];
-  char    buffer[1024];
-
-  /* get machine host name */
-  gethostname (hostname, sizeof (hostname) - 1);
-  int rank = Layout::nodeNumber();
-  int size = Layout::numNodes();
-  sprintf (info, "QDP m%d,n%d@%s fatal error: ", rank, size, hostname);
-	   
-  va_start (argp, format);
-  vsprintf (buffer, format, argp);
-  va_end (argp);
-
-  fprintf (stderr, "%s %s\n", info, buffer);
-
+  va_start(argp, format);
+  const int status = std::vfprintf(stream, format, argp);
+  va_end(argp);
+  const int newline_status = std::fputc('\n', stream);
+  funlockfile(stream);
+  (void)prefix_status; (void)status; (void)newline_status;
   QDP_abort(1);  // Abort knows how to shutdown the machine
 }
 
