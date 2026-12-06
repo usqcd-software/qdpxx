@@ -8,6 +8,8 @@
 
 #include "qdp_map_obj.h"
 #include <vector>
+#include <iterator>
+#include <cstddef>
 #include <unordered_map>
 
 namespace QDP
@@ -17,10 +19,15 @@ namespace QDP
   //----------------------------------------------------------------------------
   //! Iterator for a MapObject
   template<typename K, typename V>
-  class MapObjectMemoryIterator : public std::iterator<std::input_iterator_tag, 
-						 std::unordered_map<std::string, std::pair<K,V> > >
+  class MapObjectMemoryIterator
   {
   public:
+    using iterator_category = std::input_iterator_tag;
+    using value_type = std::pair<K,V>;
+    using difference_type = std::ptrdiff_t;
+    using pointer = const value_type*;
+    using reference = const value_type&;
+
     //! Map type convenience
     typedef std::unordered_map<std::string, std::pair<K,V> > MapType_t;
 
